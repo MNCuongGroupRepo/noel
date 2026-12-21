@@ -315,9 +315,16 @@ function bauble(hex) {
   });
 }
 
-const BULB_COLORS = ["255,214,150", "255,214,150", "255,195,120", "255,240,180", "255,170,190", "255,225,160"];
+const BULB_COLORS = ["255,214,150", "255,214,150", "255,195,120", "255,235,185", "255,180,100", "255,225,160"];
 const BULB_SPR = BULB_COLORS.map(bulb);
-const BAUBLE_SPR = ["#f2899c", "#f6d28f", "#cbbcf6", "#a9cdf2", "#ffffff", "#e85a6f"].map(bauble);
+const BAUBLE_SPR = ["#c8323c", "#e0b04a", "#f1dfb4", "#8e2431", "#d4893a", "#e0b04a"].map(bauble);
+const TREE_GLOW = sprite(128, (g, s) => {
+  const r = s / 2, gr = g.createRadialGradient(r, r, 0, r, r, r);
+  gr.addColorStop(0, "rgba(255,190,110,.55)");
+  gr.addColorStop(0.45, "rgba(255,160,80,.18)");
+  gr.addColorStop(1, "rgba(255,140,60,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, s, s);
+});
 const RIB_GOLD = bulb("255,215,150");
 const RIB_AMBER = bulb("255,190,110");
 const STAR_GLOW = bulb("255,225,150");
@@ -375,10 +382,13 @@ while (nNeedles < 4200) {
   const r = env * (0.68 + 0.32 * Math.sqrt(Math.random()));
   const a = Math.random() * TAU;
   const roll = Math.random();
+  // Xanh thông trầm, ngả vàng ấm; lá ở ngoài sáng hơn lá ở trong để cây có khối
+  const out = (r - env * 0.68) / (env * 0.32 + 1e-6);
+  const lit = 0.55 + 0.45 * out + rand(-0.12, 0.12);
   let color;
-  if (roll < 0.04) color = "rgb(255,150,170)";
-  else if (roll < 0.08) color = "rgb(255,236,244)";
-  else color = `rgb(${40 + Math.random() * 30},${120 + Math.random() * 100},${80 + Math.random() * 30})`;
+  if (roll < 0.05) color = `rgb(255,${205 + Math.random() * 30},${130 + Math.random() * 50})`;      // lấp lánh vàng
+  else if (roll < 0.2) color = `rgb(${Math.round(110 + 60 * lit)},${Math.round(130 + 50 * lit)},${Math.round(55 + 20 * lit)})`; // lá hắt ánh đèn
+  else color = `rgb(${Math.round(22 + 38 * lit)},${Math.round(62 + 68 * lit)},${Math.round(34 + 26 * lit)})`;
   treeItems.push({
     kind: 0,
     x: Math.cos(a) * r, z: Math.sin(a) * r,
@@ -655,6 +665,18 @@ function drawGift(g) {
 function drawTree() {
   for (const p of treeItems) p.rz = p.x * sR + p.z * cR;
   treeItems.sort((a, b) => b.rz - a.rz);
+
+  // Quầng sáng ấm phía sau cây
+  const gv = clamp(reveal);
+  if (gv > 0) {
+    P(0, -TREE_H * 0.4, 0);
+    const gw = TREE_R * 1.9 * O.f, gh = TREE_H * 0.85 * O.f;
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = gv * (0.75 + 0.1 * Math.sin(time * 1.3));
+    ctx.drawImage(TREE_GLOW, O.x - gw, O.y - gh, gw * 2, gh * 2);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+  }
 
   for (const p of treeItems) {
     const vis = clamp((reveal - p.t) / 0.06);
